@@ -1,4 +1,5 @@
 import { defineMiddleware } from 'astro:middleware';
+import { sanitizeNextPath } from '~/lib/redirect';
 import { getCurrentUser } from '~/lib/supabase/server';
 
 export const onRequest = defineMiddleware(async (context, next) => {
@@ -15,12 +16,12 @@ export const onRequest = defineMiddleware(async (context, next) => {
   // also breaks the "Continue without an account" link on /login, since the
   // default `next` points back into /lessons and produces a redirect loop.
 
-  // If visiting /login but already logged in, redirect to next or home
+  // If visiting /login but already logged in, redirect to a validated same-origin path
   if (pathname === '/login') {
     const user = await getCurrentUser({ request, cookies });
     if (user) {
-      const next = url.searchParams.get('next') ?? '/lessons/l1-1';
-      return context.redirect(next, 302);
+      const nextTarget = sanitizeNextPath(url.searchParams.get('next'), '/lessons/l1-1');
+      return context.redirect(nextTarget, 302);
     }
   }
 

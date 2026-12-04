@@ -1,11 +1,11 @@
 import { Hono } from 'hono';
-import { corsMiddleware, sessionTracker } from './middleware.js';
+import { corsMiddleware, type LabEnv, sessionTracker } from './middleware.js';
 import apiRoutes from './routes/api.js';
 import demoRoutes from './routes/demos/index.js';
 import lessonsRoutes from './routes/lessons.js';
 import verifyRoutes from './routes/verify.js';
 
-const app = new Hono();
+const app = new Hono<LabEnv>();
 
 app.use('*', sessionTracker);
 app.use('*', corsMiddleware);

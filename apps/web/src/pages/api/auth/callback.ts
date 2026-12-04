@@ -1,11 +1,12 @@
 import type { APIRoute } from 'astro';
+import { sanitizeNextPath } from '~/lib/redirect';
 import { createSupabaseServerClient } from '~/lib/supabase/server';
 
 export const prerender = false;
 
 export const GET: APIRoute = async ({ request, cookies, url, redirect }) => {
   const code = url.searchParams.get('code');
-  const next = url.searchParams.get('next') ?? '/';
+  const next = sanitizeNextPath(url.searchParams.get('next'), '/');
 
   if (!code) {
     return redirect('/login?error=missing_code', 302);

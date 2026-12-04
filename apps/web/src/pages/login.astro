@@ -3,11 +3,12 @@ import '~/styles/global.css';
 import type { Locale } from '~/i18n/types';
 import LoginButtons from '~/components/LoginButtons.tsx';
 import { I18nProvider } from '~/components/I18nProvider.tsx';
+import { sanitizeNextPath } from '~/lib/redirect';
 import { getCurrentUser } from '~/lib/supabase/server';
 
 export const prerender = false;
 
-const next = Astro.url.searchParams.get('next') ?? '/';
+const next = sanitizeNextPath(Astro.url.searchParams.get('next'), '/');
 const errorParam = Astro.url.searchParams.get('error');
 
 // If the user is already signed in, bounce them to `next`.

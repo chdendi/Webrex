@@ -3,5 +3,13 @@ main = "src/index.ts"
 compatibility_date = "2025-04-01"
 compatibility_flags = ["nodejs_compat"]
 
+[vars]
+ALLOWED_ORIGINS = "https://webrex-lab.vercel.app"
+
+# Optional: bind a Cloudflare KV namespace for cross-isolate session persistence
+# [[kv_namespaces]]
+# binding = "WEBREX_SESSIONS"
+# id = "<your-kv-namespace-id>"
+
 [dev]
 port = 8787

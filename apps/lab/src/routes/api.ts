@@ -7,10 +7,7 @@ const app = new Hono();
 // ---------------------------------------------------------------------------
 app.get('/api/cors/blocked', (c) => c.json({ ok: true, data: 'this would be useful' }));
 
-app.get('/api/cors/allowed', (c) => {
-  c.res.headers.set('Access-Control-Allow-Origin', 'http://localhost:8787');
-  return c.json({ ok: true, data: 'this request passed CORS' });
-});
+app.get('/api/cors/allowed', (c) => c.json({ ok: true, data: 'this request passed CORS' }));
 
 // ---------------------------------------------------------------------------
 // Cache endpoints

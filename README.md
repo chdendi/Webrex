@@ -1,91 +1,127 @@
-# Webrex
+<h1 align="center">Webrex</h1>
 
-> **You can't out‑prompt what you can't see.**
->
-> A curriculum on mastering the DevTools as your primary sensory organ, and AI as your secondary brain.
+<p align="center">
+  <strong>You can't out-prompt what you can't see.</strong><br/>
+  A hands-on curriculum for mastering Chrome DevTools as your primary sensory organ, and AI as your secondary brain.
+</p>
 
-Webrex teaches the front-end fundamentals you need to debug, profile, and reason about real web pages — and then teaches you how to bring an AI pair into that loop without losing context (or leaking secrets).
+<p align="center">
+  <a href="https://webrex-lab.vercel.app">
+    <img src="https://img.shields.io/badge/Live_Demo-webrex--lab.vercel.app-000000?style=flat&logo=vercel" alt="Live Demo">
+  </a>
+  <a href="https://github.com/chdendi/Webrex/actions/workflows/ci.yml">
+    <img src="https://github.com/chdendi/Webrex/actions/workflows/ci.yml/badge.svg" alt="CI">
+  </a>
+  <a href="https://github.com/chdendi/Webrex/actions/workflows/lab-deploy.yml">
+    <img src="https://github.com/chdendi/Webrex/actions/workflows/lab-deploy.yml/badge.svg" alt="Deploy Lab">
+  </a>
+  <a href="./LICENSE">
+    <img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License: MIT">
+  </a>
+</p>
 
-Each lesson follows a four-step shape:
+<p align="center">
+  <a href="https://webrex-lab.vercel.app"><strong>🌐 Try Webrex Live → webrex-lab.vercel.app</strong></a>
+</p>
 
-1. **Concept** — the smallest mental model that makes the thing make sense.
-2. **Practice** — go do it on a real site (often `react.dev`) or against the local Lab.
-3. **Verify** — paste the numbers/snapshots back and the platform checks them.
-4. **Ask AI** — a guided prompt with the right context already prepared.
-
----
-
-## Repository layout
-
-This is a [pnpm](https://pnpm.io) workspace.
-
-```
-.
-├── apps/
-│   ├── web/        # @webrex/web — Astro + React + Tailwind. The lesson site.
-│   └── lab/        # @webrex/lab — Cloudflare Worker (Hono). Endpoints lessons
-│                   #   poke at: CORS, cache, SSE/WS, CSP, cookies, HAR, …
-└── packages/
-    └── redact/     # @webrex/redact — detect & scrub sensitive fields before
-                    #   they ever reach an AI prompt.
-```
-
-| Package        | Stack                              | Dev port |
-| -------------- | ---------------------------------- | -------- |
-| `@webrex/web`  | Astro 5, React 19, Tailwind 4      | 4321     |
-| `@webrex/lab`  | Cloudflare Workers, Hono 4         | 8787     |
-| `@webrex/redact` | Plain TypeScript library         | —        |
+<!-- 📸 Add screenshots under docs/img/ and uncomment:
+<p align="center">
+  <img src="docs/img/lesson-workspace.png" alt="Webrex 3-column lesson workspace with live Lab iframe" width="820" />
+</p>
+<p align="center">
+  <img src="docs/img/redaction-panel.png" alt="Client-side secret redaction before sending context to AI" width="760" />
+</p>
+-->
 
 ---
 
-## Getting started
+## How It Works
 
-**Requirements:** Node ≥ 20 (`.nvmrc` pins 22), pnpm 10. If you use [proto](https://moonrepo.dev/proto), `.prototools` will set this up for you.
+Webrex ships **50 interactive lessons** (`L0`–`L13`) that train you to inspect real browser behavior — DOM, Network, CORS, HTTP caching, CSP, cookies, SSE/WebSockets, Source Maps, HAR traces — and then collaborate with AI without losing context or leaking credentials.
+
+Every lesson follows a four-step loop:
+
+1. **Concept** — the smallest mental model that makes the browser behavior click.
+2. **Practice** — inspect a real site or a purpose-built live endpoint on `@webrex/lab`.
+3. **Verify** — submit observed values/snapshots or run live lab checks to prove understanding.
+4. **Ask AI** — hand off structured, **redacted** debugging context using `@webrex/redact`.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    USER["Learner Browser<br/>+ Chrome DevTools"]
+
+    subgraph Web["@webrex/web · Vercel (Astro 5 + React 19 + Tailwind 4)"]
+        UI["50 Structured Lessons<br/>(apps/web/src/data/lessons/*.json)"]
+        REDACT["@webrex/redact<br/>Scrub Cookies / Bearer / JWT / PII"]
+        SYNC["Local-First Progress + Auth Middleware<br/>(sanitizeNextPath + Supabase SSR)"]
+    end
+
+    subgraph Lab["@webrex/lab · Cloudflare Workers (Hono 4)"]
+        MW["Security Middlewares<br/>Exact-Origin CORS · Bounded TTL/KV Sessions"]
+        ENDPOINTS["Real Protocol Targets<br/>CORS · Cache · CSP · Cookies · SSE/WS · HAR"]
+    end
+
+    DB[("Supabase Postgres<br/>profiles · attempts · completions")]
+
+    USER --> UI
+    UI --> REDACT
+    UI <--> ENDPOINTS
+    ENDPOINTS --- MW
+    SYNC <--> DB
+```
+
+### Engineering & Security Highlights
+
+- **Local-First Progress Sync**: Guests can complete the full curriculum anonymously via `localStorage` and merge history seamlessly upon GitHub OAuth sign-in; transient Supabase outages gracefully degrade rather than breaking lesson pages.
+- **Client-Side Secret Redaction (`@webrex/redact`)**: Dependency-free scanner detects and scrubs cookies, `Authorization` / `Bearer` tokens, emails, phone numbers, IPs, and internal hostnames before pasting HAR/logs into an AI prompt.
+- **Hardened Edge & Auth Middlewares**:
+  - `apps/web`: `sanitizeNextPath` enforces same-origin relative paths across middleware, `/login`, and `/api/auth/callback` (blocking open redirects, `javascript:` links, and `/login` redirect loops).
+  - `apps/lab`: Strict origin allowlist (`ALLOWED_ORIGINS` + loopback + same-origin, zero wildcard fallback when `Origin` is absent), allowlisted verification path tracking with session ID validation, bounded TTL/LRU memory cap, and optional Cloudflare Workers KV (`WEBREX_SESSIONS`) persistence.
+- **Unified Monorepo Tooling**: `pnpm` workspace + Biome + Lefthook pre-commit/pre-push hooks + Vitest across all 3 packages (`@webrex/redact`, `@webrex/web`, `@webrex/lab`) + automated CI, Cloudflare Workers deploy, and Supabase migrations.
+
+---
+
+## Workspace Layout
+
+| Package | Stack | Role | Dev Port |
+|---------|-------|------|----------|
+| `@webrex/web` | Astro 5, React 19, Tailwind 4, Supabase SSR | Lesson UI, auth, local-first sync, progress APIs | `4321` |
+| `@webrex/lab` | Cloudflare Workers, Hono 4 | Live protocol demo & verification endpoints | `8787` |
+| `@webrex/redact` | Zero-dependency TypeScript | Sensitive-field detector & scrubber for AI prompts | — |
+
+---
+
+## Getting Started
+
+**Requirements:** Node 22 (`.nvmrc`) and pnpm 10 (`.prototools` configures both automatically if you use [proto](https://moonrepo.dev/proto)).
 
 ```bash
 pnpm install            # install all workspaces
-pnpm dev                # run web + lab together (parallel)
+pnpm dev                # run web (4321) + lab (8787) in parallel
 
-# or individually
-pnpm dev:web            # Astro on http://localhost:4321
-pnpm dev:lab            # Worker  on http://localhost:8787
+# Verification
+pnpm lint               # Biome lint
+pnpm typecheck          # astro check + tsc --noEmit
+pnpm test               # Vitest across redact, web, and lab
+pnpm build              # build workspace outputs
 ```
 
-Other scripts:
+**Production environment notes**:
+- Set `PUBLIC_WEBREX_LAB_ORIGIN` on `@webrex/web` to the deployed `@webrex/lab` Worker origin so lesson `/demos/*` paths resolve publicly instead of `localhost`.
+- Set `ALLOWED_ORIGINS` on `@webrex/lab` (`wrangler.toml` `[vars]`) for cross-origin production frontends, and optionally bind a `WEBREX_SESSIONS` KV namespace for cross-isolate verification state.
 
-```bash
-pnpm build              # build every workspace package
-pnpm typecheck          # tsc/astro check across the workspace
-pnpm lint               # lint across the workspace
-```
+<details>
+<summary><strong>Repository Conventions (click to expand)</strong></summary>
 
-For deployed lesson pages, set `PUBLIC_WEBREX_LAB_ORIGIN` on `@webrex/web` to
-the public origin of the deployed `@webrex/lab` Worker. Lesson content stores
-demo paths like `/demos/l1-2`; the web app resolves them through that origin so
-public users never load demos from their own `localhost`.
+- **`*.local.md` is local-only**: Working notes and handoff drafts are git-ignored.
+- **AI tooling state is git-ignored**: `.claude/`, `.codex/`, `.cursor/` stay local per machine.
+- **No real secrets in git**: Any token-like strings in `apps/lab` are intentional public teaching fixtures (e.g., `jwt.io` example tokens). Real secrets belong in `.dev.vars` or Cloudflare/Vercel/Supabase project bindings.
 
----
-
-## What lives where
-
-### `apps/web`
-The lesson UI. Lesson definitions live in `src/data/lessons.json`; reusable lesson primitives are in `src/components/steps/` (`ConceptStep`, `PracticeStep`, `VerifyStep`, `AskAiStep`). Routing is the standard Astro `src/pages/lessons/[id].astro` pattern.
-
-### `apps/lab`
-A single Cloudflare Worker (`src/index.ts`) exposing intentionally crafted endpoints used by the lessons — e.g. `/api/cors/blocked`, `/api/cache/long.json`, `/api/sse`, `/lessons/l10-csp`. Each endpoint is built to demonstrate one specific browser/network behaviour.
-
-### `packages/redact`
-A small dependency-free library that scans free-form text (think: a chunk of HAR you want to paste into ChatGPT) for known-sensitive shapes — emails, tokens, JWTs, internal hostnames — and returns a redacted copy plus a structured summary of what it removed. Used by `apps/web` before any AI hand-off.
-
----
-
-## Conventions worth knowing
-
-- **`*.local.md` is local-only.** Anything matching that glob (e.g. `webrex-plan.local.md`, `phase-2-handoff.local.md`) is intentionally git-ignored. These are working documents for AI/human collaboration that we keep on disk but never push.
-- **AI tooling state is git-ignored.** `.claude/`, `.codex/`, `.cursor/` are excluded — they hold per-machine session state, not project artefacts.
-- **No secrets in the repo.** Any string in `apps/lab` that *looks* like a JWT or API key is a teaching artefact (specifically the public `jwt.io` example token). Real secrets belong in `.dev.vars` (also git-ignored) or your Cloudflare project bindings.
-
----
+</details>
 
 ## License
 
